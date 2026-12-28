@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One-Two football game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A daily football puzzle. Move from player to squad to teammate and reach the target in the fewest passes.">
+<meta property="og:title" content="One-Two: link two footballers">
+<meta property="og:description" content="A daily football puzzle. Move from player to squad to teammate and reach the target in the fewest passes.">
+<meta property="og:image" content="https://efetnz.github.io/one-two/share.jpg">
+<meta property="og:url" content="https://efetnz.github.io/one-two/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#143f26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='12' fill='%23fff' stroke='%2314301e' stroke-width='1.4'/%3E%3Cpath d='M13 8l5 3.600-2 5.800h-6l-2-5.800zM13 1v5M24.500 10l-5 1.500M20 22.500l-3.500-4.500M6 22.500l3.500-4.500M1.500 10l5 1.500' fill='%2314301e' stroke='%2314301e' stroke-width='1.600'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bl" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#fff" stroke="#14301e" stroke-width="1.4"/><path d="M13 8l5 3.600-2 5.800h-6l-2-5.800zM13 1v5M24.500 10l-5 1.500M20 22.500l-3.500-4.500M6 22.500l3.500-4.500M1.500 10l5 1.500" fill="#14301e" stroke="#14301e" stroke-width="1.600"/></symbol></svg>
+<div id="home">
+<nav id="nav" aria-label="Main"><div class="wr"><b>One-Two</b><button data-to="how">How to play</button><button class="m" data-to="practice">Practice</button><button class="m" data-to="friend">Challenge</button><button class="m" data-to="archive">Archive</button><button data-stats>Stats</button><button class="cta" data-daily>Play</button></div></nav>
+<section class="hero">
+<svg id="field" aria-hidden="true"></svg>
+<div class="tx wr"><h1>Link two footballers in the fewest passes</h1><p>Move from player to squad to teammate until you reach the target.</p></div>
+<div id="toks" aria-hidden="true"></div>
+<div class="today"><div class="who"><span class="pic" id="tsp"></span><span><small id="tdate"></small><strong id="tsn"></strong></span></div><div class="dots" aria-hidden="true"></div><div class="who"><span class="q" id="tq">?</span><span><small id="tnext" class="n"></small><strong id="tname">Mystery player</strong></span></div><div class="par"><b id="tpar">4</b><span id="tparl">par</span></div><button class="cta" data-daily id="tbtn">Play today’s puzzle</button></div>
+</section>
+<section class="sec" id="how"><div class="wr"><div class="hd"><h2>Every step is a pass</h2><p>Going back costs a pass too. The fewest passes wins, and time breaks a tie.</p></div>
+<ol id="demo"></ol></div></section>
+<section class="sec turf" id="practice"><svg class="mk" viewBox="0 0 105 60" preserveAspectRatio="none" aria-hidden="true"><path d="M-1 9H15V51H-1M106 9H90V51H106M-1 20H5V40H-1M106 20H100V40H106"/></svg>
+<div class="wr"><h2>Practice as long as you like</h2><div class="sg3" role="group" aria-label="Difficulty"><button data-lv="0">Easy</button><button data-lv="1">Medium</button><button data-lv="2">Hard</button></div>
+<div class="duo" id="duo" aria-live="polite"></div><div class="act"><button class="cta" id="pplay">Play this pair</button><button class="alt" id="pnew">New pair</button></div></div></section>
+<section class="sec" id="friend"><div class="wr"><div><h2>Set a pair for a friend</h2><p>Choose any two players. Your friend gets the same pair and has to beat your passes and your time.</p><p><strong>Ranked 1v1 comes later:</strong> two players, one pair, three minutes.</p></div>
+<form id="ff"><div class="cb"><label for="fa">Start</label><input id="fa" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="fal" aria-autocomplete="list"><ul id="fal" role="listbox" aria-label="Start" hidden></ul></div><div class="cb"><label for="fb">Target</label><input id="fb" role="combobox" autocomplete="off" spellcheck="false" aria-expanded="false" aria-controls="fbl" aria-autocomplete="list"><ul id="fbl" role="listbox" aria-label="Target" hidden></ul></div><div class="fc" id="fc" aria-live="polite"></div><div class="act"><button type="button" class="cta" id="fcopy">Copy challenge</button><button type="button" class="alt" id="ftry">Play it first</button></div></form></div></section>
+<section class="sec" id="archive"><div class="wr"><div class="hd"><h2>Missed a day?</h2><p id="streak"></p></div><ul id="arc"></ul><button class="alt" id="more">Show more</button></div></section>
+<section class="turf" id="end"><div id="goal"><svg class="g" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="gnet" fill="none" stroke="#fff" stroke-width="2" opacity=".34" clip-path="url(#gc)"></g><clipPath id="gc"><path d="M150 70H1050V560H150Z"/></clipPath><path d="M150 520V70H1050V520" fill="none" stroke="#fff" stroke-width="16"/></svg><h2>Your move</h2><button class="cta" data-daily>Play today’s puzzle</button><svg id="fball" aria-hidden="true"><use href="#bl"/></svg></div>
+<footer><div class="wr"><p><span id="cnts"></span> One-Two is a fan project and is not affiliated with any club or player.</p><button data-src>Photo and data sources</button></div></footer></section>
+</div>
+<div id="app" hidden>
+<div id="stages"></div>
+<header><button id="hm" aria-label="One-Two, back to home">One-Two</button><span class="n" id="pass">0 passes</span><span class="n" id="clock">0:00</span><button id="opt" aria-haspopup="dialog">Options</button></header>
+<nav id="dock" aria-label="Your passes"><div id="line"></div><div id="gap" aria-hidden="true"></div><button id="tgt"><div class="c" id="tpic"></div><span><small>Target</small><strong id="tgn"></strong></span></button></nav>
+<section id="intro" class="hid"><svg class="pit" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100V60H0Z"/></svg><div class="v s"><div class="f" id="ia"></div><b id="ian"></b></div><div class="v t"><div class="f"><span id="ib"></span><i>?</i></div><b id="ibn"></b></div><div id="cnt" aria-live="assertive"></div></section>
+<section id="win" hidden></section>
+<svg id="ball" aria-hidden="true"><use href="#bl"/></svg><canvas id="fx" aria-hidden="true"></canvas>
+</div>
+<dialog id="peek"><h2 id="peekt"></h2><div id="peekl"></div><button class="x">Close</button></dialog>
+<dialog id="optd" aria-label="Options"><h2>Paused</h2><div class="stk"><button class="cta x">Keep playing</button><button id="again">Start again</button><button id="quit">Give up and see a route</button><button id="exit">Leave game</button></div></dialog>
+<dialog id="helpd" aria-labelledby="helpt"><h2 id="helpt">How to play</h2><ul class="rule"><li><svg aria-hidden="true"><use href="#bl"/></svg>Get from the first player to the target player.</li><li><svg aria-hidden="true"><use href="#bl"/></svg>Open one of the player’s squads, then pick a teammate from it.</li><li><svg aria-hidden="true"><use href="#bl"/></svg>Every squad or player you open is one pass. Going back costs a pass too.</li><li><svg aria-hidden="true"><use href="#bl"/></svg>Fewest passes wins. Time breaks a tie.</li></ul><div class="dx"><button class="cta" id="hgo">Kick off</button></div></dialog>
+<dialog id="statd" aria-labelledby="statt"><h2 id="statt">Your daily puzzles</h2><div id="stn"></div><ul id="stb"></ul><button class="x">Close</button></dialog>
+<dialog id="chd" aria-labelledby="cht"><h2 id="cht"></h2><div id="chp"></div><p id="chr"></p><div class="dx"><button class="cta" id="chgo">Play</button><button class="x">Not now</button></div></dialog>
+<dialog id="linkd" aria-labelledby="linkt"><h2 id="linkt">Copy this link</h2><textarea id="lnk" rows="4" readonly aria-label="Challenge link"></textarea><button class="x">Close</button></dialog>
+<dialog id="src" aria-labelledby="srct"><h2 id="srct">Sources</h2><p>Squads are built from career records on Wikidata (CC0) and Wikipedia (CC BY-SA 4.0). A half season is left out when the exact dates are not known, so a player may be missing from a squad.</p><p>Photos come from Wikimedia Commons and are cropped. Club crests are trademarks of their clubs. The site is a non-commercial fan project.</p><input id="srcq" type="search" placeholder="Find a player’s photo credit" aria-label="Find a player’s photo credit"><div id="srcl"></div><button class="x">Close</button></dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
