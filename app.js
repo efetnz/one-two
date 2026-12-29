@@ -17,7 +17,17 @@ const WHOLE=/^(Thiago .+|Juninho .+|Ronaldo|Cristiano Ronaldo|(Roberto|Diego) Ca
 const split=n=>{const w=n.split(' ');if(w.length<2||WHOLE.test(n)||w.length===2&&/^J[uú]nior$/.test(w[1]))return['',n];if(n==='Mikel John Obi')return['John Obi','Mikel'];if(/^[A-Z][a-z]+ [A-Z][a-z]+-[a-z]+$/.test(n))return[w[1],w[0]];let i=w.length-1;if(/^(Jr\.?|Júnior|Junior|Filho|Neto)$/.test(w[i])&&i>1)i--;while(i>1&&PART.test(w[i-1]))i--;return[w.slice(0,i).join(' '),w.slice(i).join(' ')]};
 const nm=k=>P[k].n,sn=k=>split(P[k].n)[1],ps=n=>n+(n===1?' pass':' passes');
 const crest=c=>`<span class="crest ${c.f?'full':''}"><img src="c/${c.s}.webp" alt=""></span>`;
-const im=(k,a='',big)=>P[k].ph?`<img src="${big?'p':'t'}/${k}.webp" alt="${esc(a)}" ${big?'':'loading="lazy"'} decoding="async">`:`<em>${esc(sn(k)[0])}</em>`;
+// Photos: ph 1 is a cropped copy on this site, 2 comes straight from Wikimedia (photos.json has the file names)
+let WM;const wm=(k,big)=>{const[f,c]=WM[k].split(/\|(?=\d$)/),e=f.slice(0,3)+encodeURIComponent(f.slice(3)),z=c==='3'?big?0:120:big?[500,330,250][c]:250;return z?`https://thumb.wikimedia.org/wikipedia/commons/thumb/${f[0]}/${e}/${z}px-${e.slice(3)}`:`https://upload.wikimedia.org/wikipedia/commons/${f[0]}/${e}`};
+const im=(k,a='',big)=>{const h=P[k].ph,l=esc(sn(k)[0]);if(!h||h===2&&!WM)return`<em ${h?`data-w="${k}${big?'+':''}" data-a="${esc(a)}"`:''}>${l}</em>`;
+  return h===1?`<img src="${big?'p':'t'}/${k}.webp" alt="${esc(a)}" ${big?'':'loading="lazy"'} decoding="async">`:`<img class="wm" src="${wm(k,big)}" alt="${esc(a)}" data-l="${l}" ${big?'':'loading="lazy"'} decoding="async">`};
+// Tall photos usually show the whole body: move in on the face. A photo that fails becomes the initial again
+document.addEventListener('load',e=>{const i=e.target;if(i.classList?.contains('wm')&&i.naturalHeight>i.naturalWidth*1.45)i.classList.add('tall')},true);
+document.addEventListener('error',e=>{const i=e.target;if(i.classList?.contains('wm')){const m=document.createElement('em');m.textContent=i.dataset.l;i.replaceWith(m)}},true);
+fetch('photos.json').then(r=>r.json()).then(j=>{WM=j;document.querySelectorAll('em[data-w]').forEach(e=>{const[k,b]=e.dataset.w.split('+');e.outerHTML=im(k,e.dataset.a,b!==undefined)})}).catch(()=>{});
+// Clubs outside the game, shown as a note on the profile. Loaded with the first game, and the game never waits for it
+let AL;const also=k=>AL&&AL.p[k]?`<p class="als">Clubs not in the game: ${esc(AL.p[k].map(i=>AL.n[i]).join(', '))}</p>`:'';
+let ALq=0;const loadAlso=()=>{if(ALq++)return;fetch('also.json').then(r=>r.json()).then(j=>{AL=j;const o=document.querySelector('.stage .op');if(o&&!o.querySelector('.als')&&!isS(cur()))o.insertAdjacentHTML('beforeend',also(cur()))}).catch(()=>{});};
 const pic=k=>`<span class="pic">${im(k)}</span>`;
 // Breadth-first search over players and squads. d = passes, w = number of shortest routes
 function reach(a){const d={[a]:0},w={[a]:1},q=[a];for(let i=0;i<q.length;i++){const n=q[i];for(const m of isS(n)?S[n]:P[n].s){if(!(m in d)){d[m]=d[n]+1;w[m]=0;q.push(m)}if(d[m]===d[n]+1)w[m]+=w[n]}}return{d,w}}
@@ -38,11 +48,12 @@ const clockOf=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(
 const POS=[['K','Goalkeepers'],['D','Defenders'],['O','Midfielders'],['F','Forwards']];
 let A,B,par=4,mode='daily',num=0,rival=null,path=[],ms=0,run=false,busy=false,last=0,tok=0,phase='home';
 const cur=()=>path[path.length-1],narrow=()=>innerWidth<=820,u=k=>path.includes(k)?'used':'';
-const groups=k=>{const g=[];P[k].s.forEach(x=>{const l=g[g.length-1],c=cl(x);l&&l.c===c?l.s.push(x):g.push({c,s:[x]})});return g};
+// One row per spell at a club; a loan or a short time away doesn't split it
+const groups=k=>{const g=[];const y=x=>+x.split(':')[1];P[k].s.forEach(x=>{const c=cl(x),l=[...g].reverse().find(o=>o.c===c&&y(x)-y(o.s[o.s.length-1])<4);l?l.s.push(x):g.push({c,s:[x]})});return g};
 const pit='<svg class="pit" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H105V68H0ZM52.500 0V68"/><ellipse cx="52.500" cy="34" rx="9.150" ry="9.150"/><path d="M0 13.800H16.500V54.200H0M105 13.800H88.500V54.200H105M0 24.800H5.500V43.200H0M105 24.800H99.500V43.200H105"/></svg>';
 const pitV='<svg class="pit" viewBox="0 0 68 105" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H68V105H0ZM0 52.500H68"/><ellipse cx="34" cy="52.500" rx="9.150" ry="9.150"/><path d="M13.800 0V16.500H54.200V0M13.800 105V88.500H54.200V105M24.800 0V5.500H43.200V0M24.800 105V99.500H43.200V105"/></svg>';
 function player(k){let i=0;const[f,l]=split(nm(k)),g=groups(k);
-  return`${narrow()?pitV:pit}<svg class="wire" aria-hidden="true"></svg><div class="sc"><div class="cp"><div class="me"><div class="pic">${im(k,nm(k),1)}</div><h1 tabindex="-1"><span>${esc(f)}</span>${esc(l)}</h1><p>Which squad will you pass to?</p></div><div class="op ${g.length>5?'many':''}">${g.map(g=>`<section>${crest(g.c)}<div><h2>${g.c.n}</h2><div class="rw">${g.s.map(x=>`<button class="sn en ${u(x)}" style="--i:${i++}" data-k="${x}" aria-label="${sq(x)}">${yr(x)}</button>`).join('')}</div></div></section>`).join('')}</div></div></div>`}
+  return`${narrow()?pitV:pit}<svg class="wire" aria-hidden="true"></svg><div class="sc"><div class="cp"><div class="me"><div class="pic">${im(k,nm(k),1)}</div><h1 tabindex="-1"><span>${esc(f)}</span>${esc(l)}</h1><p>Which squad will you pass to?</p></div><div class="op ${g.length>5?'many':''}">${g.map(g=>`<section>${crest(g.c)}<div><h2>${g.c.n}</h2><div class="rw">${g.s.map(x=>`<button class="sn en ${u(x)}" style="--i:${i++}" data-k="${x}" aria-label="${sq(x)}">${yr(x)}</button>`).join('')}</div></div></section>`).join('')}${also(k)}</div></div></div>`}
 function squad(k){let i=0;const L=S[k],sur={};L.forEach(n=>{const[f,s]=split(nm(n));[s,f[0]+s].forEach(x=>sur[x]=(sur[x]||0)+1)});
   const short=n=>{const[f,s]=split(nm(n));return sur[s]>1&&f?(sur[f[0]+s]>1&&f.length>3?f.slice(0,3):f[0])+'. '+s:s};
   return`${narrow()?pitV:pit}<div class="sc"><div class="cs"><div class="hd">${crest(cl(k))}<h1 tabindex="-1">${sq(k)}</h1><input id="ara" autocomplete="off" aria-label="Search this squad" placeholder="Search this squad"></div><div class="zs">${POS.map(([p,t])=>{const a=L.filter(n=>P[n].pos===p).sort((x,y)=>sn(x).localeCompare(sn(y),'en'));return a.length?`<div class="zn"><h2>${t}</h2><div class="g">${a.map(n=>`<button class="pl en ${u(n)}" style="--i:${i++}" data-k="${n}" aria-label="${esc(nm(n))}" title="${esc(nm(n))}">${pic(n)}<strong${short(n).length>8?` class="${short(n).length>11?'lg':'md'}"`:''}>${esc(short(n))}</strong></button>`).join('')}</div></div>`:''}).join('')}<p class="empty" hidden>No one by that name in this squad.</p></div></div></div>`}
@@ -67,7 +78,7 @@ async function toDock(from,html,goal){const N=goal?$('tpic'):[...$('line').query
   const z=(q,t)=>`translate(${q[0]-r.w/2}px,${q[1]-r.h/2}px) scale(${t})`;await done(f.animate([{transform:z(ctr(from),Math.max(.6,from.h/r.h))},{transform:z(ctr(r),1)}],{duration:460,easing:IO,fill:'forwards'}),460);f.remove();N.style.opacity=1}
 const keep=()=>{if(mode==='daily'&&phase==='play'){DB.cur={n:num,path,ms:Math.round(ms)};save()}};
 async function go(k,el){if(busy||!run)return;busy=true;run=false;const me=tok,goal=k===B,from=rel(el.querySelector('.crest,.pic')||el),old=$('stages').lastElementChild,start=ctr(rel(old.querySelector('.me .pic')||old.querySelector('.hd .crest')));
-  path.push(k);keep();if(!isS(k)&&P[k].ph)new Image().src=`p/${k}.webp`;
+  path.push(k);keep();if(!isS(k)&&P[k].ph===1)new Image().src=`p/${k}.webp`;
   if(RM.matches){goal?win():show()}
   else{await roll(start,ctr(from),430);if(me!==tok)return;dock();const fly=toDock(from,isS(k)?crest(cl(k)):pic(k),goal);
     if(goal){await fly;if(me===tok)win()}
@@ -102,7 +113,7 @@ function win(gave){phase='win';run=false;busy=false;cover(true);const n=path.len
   w.querySelectorAll('.st div,.rt .nd,.bt').forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,delay:560+Math.min(i,14)*50,easing:OUT,fill:'backwards'}));
   if(!gave)setTimeout(()=>phase==='win'&&confetti(),500)}
 // Kick off: optional reveal, then the board. from = a saved game to pick up again
-async function kick(intro,from){const t=++tok;cid++;path=from?[...from.path]:[A];ms=from?from.ms:intro===0?ms:0;busy=false;run=false;$('clock').textContent=clockOf(ms);$('win').hidden=true;$('cnt').textContent='';app.querySelectorAll('.clone').forEach(e=>e.remove());app.hidden=false;home.inert=true;phase='play';show();const I=$('intro');
+async function kick(intro,from){loadAlso();const t=++tok;cid++;path=from?[...from.path]:[A];ms=from?from.ms:intro===0?ms:0;busy=false;run=false;$('clock').textContent=clockOf(ms);$('win').hidden=true;$('cnt').textContent='';app.querySelectorAll('.clone').forEach(e=>e.remove());app.hidden=false;home.inert=true;phase='play';show();const I=$('intro');
   if(intro){cover(true);I.hidden=false;I.classList.add('hid');$('ia').innerHTML=im(A,nm(A),1);$('ian').textContent=sn(A);$('ib').innerHTML=im(B,nm(B),1);$('ibn').textContent=sn(B);
     if(!RM.matches)app.animate([{clipPath:'circle(0 at 50% 60%)'},{clipPath:'circle(120% at 50% 60%)'}],{duration:620,easing:IO});
     await wait(mode==='daily'?1000:350);if(t!==tok)return;I.classList.remove('hid');
@@ -178,7 +189,7 @@ async function demo(){let i=0;for(;;){await wait(i===4?2600:1500);if(!dv||phase!
 // Practice: easy = famous pair with many routes, medium = few routes, hard = longer par or almost no routes
 const RANK=Object.keys(P).sort((a,b)=>P[b].f-P[a].f),LV=[{t:200,ok:(d,w)=>d===4&&w>=OT.lv[0]},{t:450,ok:(d,w)=>d===4&&w<=OT.lv[1]&&w>1},{t:700,ok:d=>d>=6}];
 let lv=0,pair;const pick=a=>a[Math.floor(Math.random()*a.length)];
-function deal(l=lv){lv=l;let F=RANK.slice(0,LV[l].t);const G=F.filter(k=>P[k].ph);if(G.length>40)F=G;let a,o,R,i=0;do{a=pick(F);R=reach(a);o=F.filter(n=>n!==a&&LV[l].ok(R.d[n],R.w[n]))}while(!o.length&&i++<60);if(!o.length)o=F.filter(n=>R.d[n]>=4);pair=[a,pick(o)];
+function deal(l=lv){lv=l;let F=RANK.slice(0,LV[l].t);const G=F.filter(k=>P[k].ph===1);if(G.length>40)F=G;let a,o,R,i=0;do{a=pick(F);R=reach(a);o=F.filter(n=>n!==a&&LV[l].ok(R.d[n],R.w[n]))}while(!o.length&&i++<60);if(!o.length)o=F.filter(n=>R.d[n]>=4);pair=[a,pick(o)];
   document.querySelectorAll('[data-lv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lv===l));
   const f=n=>`<div>${pic(n).replace('src="t/','src="p/')}<strong>${esc(nm(n))}</strong></div>`;$('duo').innerHTML=f(pair[0])+`<div class="mid"><i></i>Par ${R.d[pair[1]]}</div>`+f(pair[1]);
   if(!RM.matches)$('duo').querySelectorAll('.pic').forEach((e,i)=>e.animate([{opacity:0,transform:`translateX(${i?60:-60}px) scale(.86)`},{opacity:1,transform:'none'}],{duration:460,easing:OUT}))}
@@ -202,7 +213,7 @@ function arch(){const n=dayNo()-1,L=[];for(let i=n;i>Math.max(0,n-many);i--)L.pu
 $('more').onclick=()=>{many+=16;arch()};
 $('gnet').innerHTML=`<path d="${netPath(1200,520)}"/>`;
 let CR;async function credits(){$('src').showModal();if(!CR){$('srcl').textContent='Loading…';try{CR=await(await fetch('credits.json')).json()}catch{$('srcl').textContent='The photo list could not be loaded.';return}}
-  const f=()=>{const q=fold($('srcq').value.trim()),L=RANK.filter(k=>CR[k]&&(!q||P[k].q.includes(q)));$('srcl').innerHTML=L.slice(0,60).map(k=>{const[by,l,file]=CR[k];return`<p>${esc(nm(k))}: ${esc(by||'Unknown author')}, ${esc(l)}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">source</a></p>`}).join('')+(L.length>60?`<p>${L.length-60} more. Search for a player to find theirs.</p>`:'')};$('srcq').oninput=f;f()}
+  const f=()=>{const q=fold($('srcq').value.trim()),L=RANK.filter(k=>CR[k]&&(!q||P[k].q.includes(q)));$('srcl').innerHTML=L.slice(0,60).map(k=>{const[by,l,file=WM?.[k]?.slice(3).replace(/\|\d$/,'')||'']=CR[k];return`<p>${esc(nm(k))}: ${esc(by||'Unknown author')}, ${esc(l)}, <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}" target="_blank" rel="noopener">source</a></p>`}).join('')+(L.length>60?`<p>${L.length-60} more. Search for a player to find theirs.</p>`:'')};$('srcq').oninput=f;f()}
 home.onclick=e=>{const q=s=>e.target.closest(s),t=q('[data-to]'),r=q('[data-ar]');if(q('[data-daily]'))daily();else if(t)$(t.dataset.to).scrollIntoView();else if(r)daily(+r.dataset.ar);else if(q('[data-stats]'))stats();else if(q('[data-src]'))credits()};
 // Links: #d/12 is puzzle 12, #c/<start>-<target> a challenge; -<passes>-<seconds> is the sender's result
 function link(){const m=location.hash.match(/^#(d|c)\/(.+)$/);if(!m||phase!=='home')return;const x=m[2].split('-');let a,b,n=0,r;
