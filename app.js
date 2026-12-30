@@ -46,8 +46,8 @@ const clockOf=t=>Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(
 
 /* ───── game ───── */
 const POS=[['K','Goalkeepers'],['D','Defenders'],['O','Midfielders'],['F','Forwards']];
-let A,B,par=4,mode='daily',num=0,rival=null,path=[],ms=0,run=false,busy=false,last=0,tok=0,phase='home';
-const cur=()=>path[path.length-1],narrow=()=>innerWidth<=820,u=k=>path.includes(k)?'used':'';
+let A,B,par=4,mode='daily',num=0,rival=null,path=[],tips=[],ms=0,run=false,busy=false,last=0,tok=0,phase='home';
+const cur=()=>path[path.length-1],used=()=>path.length-1+tips.length,narrow=()=>innerWidth<=820,u=k=>path.includes(k)?'used':'';
 // One row per spell at a club; a loan or a short time away doesn't split it
 const groups=k=>{const g=[];const y=x=>+x.split(':')[1];P[k].s.forEach(x=>{const c=cl(x),l=[...g].reverse().find(o=>o.c===c&&y(x)-y(o.s[o.s.length-1])<4);l?l.s.push(x):g.push({c,s:[x]})});return g};
 const pit='<svg class="pit" viewBox="0 0 105 68" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H105V68H0ZM52.500 0V68"/><ellipse cx="52.500" cy="34" rx="9.150" ry="9.150"/><path d="M0 13.800H16.500V54.200H0M105 13.800H88.500V54.200H105M0 24.800H5.500V43.200H0M105 24.800H99.500V43.200H105"/></svg>';
@@ -65,18 +65,22 @@ function cols(st){if(narrow())return;const z=st.querySelector('.zs');if(!z)retur
   while(G.reduce((s,g)=>s+Math.ceil(g.children.length/R),0)*92+30>W&&R<30)R++;
   G.forEach(g=>{const c=Math.ceil(g.children.length/R),r=Math.ceil(g.children.length/c);g.style.setProperty('--gh',r*96+'px');g.style.width=c*92+'px'})}
 function build(){const s=document.createElement('div');s.className='stage';s.innerHTML=isS(cur())?squad(cur()):player(cur());s.style.setProperty('--c1',isS(cur())?cl(cur()).c:'#1d5a33');return s}
-function mount(s){cols(s);wires(s);const a=s.querySelector('#ara');if(a){a.oninput=()=>{const q=fold(a.value.trim());let any=0;s.querySelectorAll('.zn').forEach(z=>{let v=0;z.querySelectorAll('.pl').forEach(b=>{const h=P[b.dataset.k].q.includes(q);b.hidden=!h;v|=h});z.hidden=!v;any|=v});s.querySelector('.empty').hidden=!!any};
+// A hint marks the next stop on a shortest route and costs one pass. tips = the stops where one was taken; it stays marked there
+function mark(s){if(!tips.includes(cur()))return;const n=route(cur(),B)[1],b=[...s.querySelectorAll('[data-k]')].find(e=>e.dataset.k===n);if(b&&!b.classList.contains('tip')){b.classList.add('tip');b.setAttribute('aria-label','Hint: '+b.getAttribute('aria-label'))}return b}
+function tip(){const s=$('stages').lastElementChild,a=s.querySelector('#ara');if(!tips.includes(cur())){tips.push(cur());keep();$('pass').textContent=ps(used());if(!RM.matches)$('pass').animate([{transform:'none'},{transform:'scale(1.18)',offset:.35},{transform:'none'}],{duration:320,easing:OUT})}
+  if(a&&a.value){a.value='';a.oninput()}const b=mark(s);b.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});b.focus({preventScroll:true})}
+function mount(s){cols(s);wires(s);mark(s);const a=s.querySelector('#ara');if(a){a.oninput=()=>{const q=fold(a.value.trim());let any=0;s.querySelectorAll('.zn').forEach(z=>{let v=0;z.querySelectorAll('.pl').forEach(b=>{const h=P[b.dataset.k].q.includes(q);b.hidden=!h;v|=h});z.hidden=!v;any|=v});s.querySelector('.empty').hidden=!!any};
   a.onkeydown=e=>{const v=[...s.querySelectorAll('.pl')].filter(b=>!b.hidden);if(e.key==='Enter'&&a.value.trim()&&v.length===1)v[0].click()}}}
 function show(){const s=build();$('stages').replaceChildren(s);mount(s);dock()}
 const node=(k,i)=>`${i?'<div class="sg"></div>':''}<div class="nd">${isS(k)?`<div class="c">${crest(cl(k))}</div><span class="t">${cl(k).n}</span><span class="t">${yr(k)}</span>`:`<div class="c">${pic(k)}</div><span class="t">${esc(sn(k))}</span>`}</div>`;
-function dock(){$('line').innerHTML=path.map(node).join('');$('line').scrollLeft=1e6;$('tpic').innerHTML=pic(B);$('tgn').textContent=sn(B);$('tgt').setAttribute('aria-label',`Target ${nm(B)}. See their squads`);$('pass').textContent=ps(path.length-1)}
+function dock(){$('line').innerHTML=path.map(node).join('');$('line').scrollLeft=1e6;$('tpic').innerHTML=pic(B);$('tgn').textContent=sn(B);$('tgt').setAttribute('aria-label',`Target ${nm(B)}. See their squads`);$('pass').textContent=ps(used())}
 const rel=e=>{const r=e.getBoundingClientRect(),o=app.getBoundingClientRect();return{x:r.left-o.left,y:r.top-o.top,w:r.width,h:r.height}},ctr=r=>[r.x+r.w/2,r.y+r.h/2];
 const roll=([a,b],[x,y],d)=>done($('ball').animate([{opacity:1,transform:`translate(${a-13}px,${b-13}px) rotate(0)`},{opacity:1,transform:`translate(${x-13}px,${y-13}px) rotate(720deg)`}],{duration:d,easing:IO}),d);
 async function toDock(from,html,goal){const N=goal?$('tpic'):[...$('line').querySelectorAll('.nd .c')].pop(),s=[...$('line').querySelectorAll('.sg')].pop(),r=rel(N);if(!goal)N.style.opacity=0;
   s.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:320,easing:OUT});
   const f=document.createElement('div');f.className='clone';f.style.cssText=`width:${r.w}px;height:${r.h}px;overflow:hidden;border-radius:99px;background:#fff;box-shadow:0 8px 20px rgba(8,40,18,.3)`;f.innerHTML=html;f.firstElementChild.style.cssText='width:100%;height:100%';app.append(f);
   const z=(q,t)=>`translate(${q[0]-r.w/2}px,${q[1]-r.h/2}px) scale(${t})`;await done(f.animate([{transform:z(ctr(from),Math.max(.6,from.h/r.h))},{transform:z(ctr(r),1)}],{duration:460,easing:IO,fill:'forwards'}),460);f.remove();N.style.opacity=1}
-const keep=()=>{if(mode==='daily'&&phase==='play'){DB.cur={n:num,path,ms:Math.round(ms)};save()}};
+const keep=()=>{if(mode==='daily'&&phase==='play'){DB.cur={n:num,path,tips,ms:Math.round(ms)};save()}};
 async function go(k,el){if(busy||!run)return;busy=true;run=false;const me=tok,goal=k===B,from=rel(el.querySelector('.crest,.pic')||el),old=$('stages').lastElementChild,start=ctr(rel(old.querySelector('.me .pic')||old.querySelector('.hd .crest')));
   path.push(k);keep();if(!isS(k)&&P[k].ph===1)new Image().src=`p/${k}.webp`;
   if(RM.matches){goal?win():show()}
@@ -97,13 +101,15 @@ async function share(b,text,link){const o=b.dataset.l||(b.dataset.l=b.textConten
   try{await navigator.clipboard.writeText(text+'\n'+link);b.textContent='Link copied'}catch{$('lnk').value=text+'\n'+link;$('linkd').showModal();$('lnk').select()}setTimeout(()=>b.textContent=o,1800)}
 const secs=()=>Math.floor(ms/1000);
 function verdict(n,gave){if(gave)return`One of the shortest routes from ${sn(A)} to ${sn(B)} takes ${ps(par)}.`;
-  const base=n<=par?`${sn(A)} to ${sn(B)} by the shortest route.`:`You reached ${sn(B)}. The shortest route takes ${ps(par)}.`;if(!rival)return base;
+  const base=n<=par?`${sn(A)} to ${sn(B)} by the shortest route.`:`You reached ${sn(B)}${tips.length?` with ${tips.length===1?'a hint':tips.length+' hints'}`:''}. The shortest route takes ${ps(par)}.`;if(!rival)return base;
   const[p,t]=rival,c=n-p||secs()-t;return(c<0?'You beat your friend':c>0?'Your friend stays ahead':'You tied with your friend')+`, who needed ${ps(p)} and ${clockOf(t*1000)}.`}
-function win(gave){phase='win';run=false;busy=false;cover(true);const n=path.length-1,w=$('win'),best=gave||n>par?route(A,B):null;
+// The route without names: one square per pass (green = closer to the target, white = a detour), a bulb per hint, the ball for the goal
+function trail(){const d=reach(B).d,o=tips.filter(k=>!path.includes(k)).map(()=>'💡'),t=new Set(tips);path.forEach((k,i)=>{if(i)o.push(k===B?'⚽':d[k]<d[path[i-1]]?'🟩':'⬜');if(t.delete(k))o.push('💡')});return o.length>24?o.slice(0,22).join('')+'…⚽':o.join('')}
+function win(gave){phase='win';run=false;busy=false;cover(true);const n=used(),w=$('win'),best=gave||n>par?route(A,B):null,day=mode==='daily'||mode==='archive'||mode==='replay';
   if(mode==='daily'||mode==='archive'){if(!DB.d[num])DB.d[num]=[n,Math.round(ms),mode==='daily'&&num===dayNo()?1:0,gave?1:0];if(DB.cur&&DB.cur.n===num)DB.cur=null;save()}
-  w.innerHTML=`<svg id="net" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${netPath(1200,800)}"/></svg><div class="in"><div class="tx"><h1 tabindex="-1" class="${gave?'ft':''}">${gave?'Full time':'Goal!'}</h1><p class="ld">${esc(verdict(n,gave))}</p>${gave?'':`<div class="st"><div><b>${n}</b>${n===1?'pass':'passes'}</div><div><b>${par}</b>par</div><div><b>${clockOf(ms)}</b>time</div></div>`}${gave?'':`<div class="rt">${path.map(k=>node(k,0)).join('')}</div>`}${best?`${gave?'':'<h2>A shortest route</h2>'}<div class="rt">${best.map(k=>node(k,0)).join('')}</div>`:''}<div class="bt"><button class="cta" id="dare">Challenge a friend</button><button class="alt" id="wa">${mode==='practice'?'New pair':'Play again'}</button><button class="alt" id="wh">Home</button></div></div><div class="ph">${im(B,nm(B),1)}</div></div>`;
+  w.innerHTML=`<svg id="net" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="${netPath(1200,800)}"/></svg><div class="in"><div class="tx"><h1 tabindex="-1" class="${gave?'ft':''}">${gave?'Full time':'Goal!'}</h1><p class="ld">${esc(verdict(n,gave))}</p>${gave?'':`<div class="st"><div><b>${n}</b>${n===1?'pass':'passes'}</div><div><b>${par}</b>par</div><div><b>${clockOf(ms)}</b>time</div></div>`}${gave?'':`<div class="rt">${path.map(k=>node(k,0)).join('')}</div>`}${best?`${gave?'':'<h2>A shortest route</h2>'}<div class="rt">${best.map(k=>node(k,0)).join('')}</div>`:''}<div class="bt"><button class="cta" id="dare">${day&&!gave?'Share result':'Challenge a friend'}</button><button class="alt" id="wa">${mode==='practice'?'New pair':'Play again'}</button><button class="alt" id="wh">Home</button></div></div><div class="ph">${im(B,nm(B),1)}</div></div>`;
   w.hidden=false;w.scrollTop=0;
-  $('dare').onclick=e=>{const day=mode==='daily'||mode==='archive'||mode==='replay',tail=gave?'':`-${n}-${secs()}`,what=day?`One-Two #${num}`:'One-Two';share(e.currentTarget,gave?`${what}: can you get from ${nm(A)} to ${nm(B)}?`:`${what}: ${nm(A)} to ${nm(B)} in ${ps(n)} (par ${par}), ${clockOf(ms)}. Can you beat it?`,url(day?`d/${num}${tail}`:`c/${A}-${B}${tail}`))};
+  $('dare').onclick=e=>{const head=day?`One-Two #${num}`:`One-Two: ${nm(A)} to ${nm(B)}`;share(e.currentTarget,gave?`${head}\nThis one beat me. Can you solve it?`:`${head}\n${trail()}\n${ps(n)} (par ${par}), ${clockOf(ms)}. Can you beat it?`,url((day?`d/${num}`:`c/${A}-${B}`)+(gave?'':`-${n}-${secs()}`)))};
   $('wa').onclick=()=>{if(mode==='practice'){deal();play(...pair,'practice')}else{if(mode==='daily'||mode==='archive')mode='replay';kick(false)}};$('wh').onclick=leave;
   w.querySelector('h1').focus({preventScroll:true});if(RM.matches)return;
   const q=s=>w.querySelector(s),[x,y]=ctr(rel($('tpic')));
@@ -113,7 +119,7 @@ function win(gave){phase='win';run=false;busy=false;cover(true);const n=path.len
   w.querySelectorAll('.st div,.rt .nd,.bt').forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:420,delay:560+Math.min(i,14)*50,easing:OUT,fill:'backwards'}));
   if(!gave)setTimeout(()=>phase==='win'&&confetti(),500)}
 // Kick off: optional reveal, then the board. from = a saved game to pick up again
-async function kick(intro,from){loadAlso();const t=++tok;cid++;path=from?[...from.path]:[A];ms=from?from.ms:intro===0?ms:0;busy=false;run=false;$('clock').textContent=clockOf(ms);$('win').hidden=true;$('cnt').textContent='';app.querySelectorAll('.clone').forEach(e=>e.remove());app.hidden=false;home.inert=true;phase='play';show();const I=$('intro');
+async function kick(intro,from){loadAlso();const t=++tok;cid++;path=from?[...from.path]:[A];tips=from?[...from.tips||[]]:intro===0?tips:[];ms=from?from.ms:intro===0?ms:0;busy=false;run=false;$('clock').textContent=clockOf(ms);$('win').hidden=true;$('cnt').textContent='';app.querySelectorAll('.clone').forEach(e=>e.remove());app.hidden=false;home.inert=true;phase='play';show();const I=$('intro');
   if(intro){cover(true);I.hidden=false;I.classList.add('hid');$('ia').innerHTML=im(A,nm(A),1);$('ian').textContent=sn(A);$('ib').innerHTML=im(B,nm(B),1);$('ibn').textContent=sn(B);
     if(!RM.matches)app.animate([{clipPath:'circle(0 at 50% 60%)'},{clipPath:'circle(120% at 50% 60%)'}],{duration:620,easing:IO});
     await wait(mode==='daily'?1000:350);if(t!==tok)return;I.classList.remove('hid');
@@ -123,7 +129,7 @@ async function kick(intro,from){loadAlso();const t=++tok;cid++;path=from?[...fro
   I.hidden=true;cover(false);run=true;last=performance.now();$('stages').querySelector('h1').focus({preventScroll:true})}
 function play(a,b,m,o={}){if(!DB.seen){$('helpd').showModal();$('hgo').onclick=()=>{DB.seen=1;save();$('helpd').close();play(a,b,m,o)};return}
   A=a;B=b;mode=m;num=o.n||0;rival=o.rival||null;par=reach(a).d[b];const h=num?`d/${num}`:`c/${a}-${b}`;if(!history.state?.g)history.pushState({g:1},'','#'+h);else history.replaceState({g:1},'','#'+h);
-  const c=DB.cur;if(m==='daily'&&c&&c.n===num&&c.path[0]===a&&c.path.length>1)kick(false,c);else kick(true)}
+  const c=DB.cur;if(m==='daily'&&c&&c.n===num&&c.path[0]===a&&(c.path.length>1||c.tips?.length))kick(false,c);else kick(true)}
 function daily(n=dayNo(),riv){const[a,b]=puz(n),t=n===dayNo();play(a,b,DB.d[n]?'replay':t?'daily':'archive',{n,rival:riv})}
 function goHome(){keep();tok++;cid++;run=false;busy=false;phase='home';home.inert=false;app.hidden=true;today();arch()}
 const leave=()=>{if(history.state?.g)history.back();else goHome()};
@@ -135,21 +141,22 @@ $('hm').onclick=leave;
 const pause=d=>{run=false;d.showModal()};
 document.querySelectorAll('dialog').forEach(d=>{d.onclick=e=>{if(e.target===d||e.target.closest('.x'))d.close()};d.addEventListener('close',()=>{if(phase==='play'&&!run&&!busy&&$('intro').hidden&&!app.hidden){run=true;last=performance.now()}})});
 $('opt').onclick=()=>pause($('optd'));
+$('hint').onclick=()=>{if(busy||!run)return;if(DB.tip)tip();else pause($('tipd'))};$('tipgo').onclick=()=>{DB.tip=1;save();$('tipd').close();tip()};
 $('again').onclick=()=>{$('optd').close();kick(mode==='daily'?0:false)};
 $('quit').onclick=()=>{$('optd').close();run=false;win(true)};$('exit').onclick=()=>{$('optd').close();leave()};
 $('tgt').onclick=()=>{$('peekt').textContent=`${nm(B)}’s squads`;$('peekl').innerHTML=groups(B).map(g=>`<div>${crest(g.c)}<span><strong>${g.c.n}</strong><br>${g.s.map(yr).join(', ')}</span></div>`).join('');$('peek').showModal()};
 
 /* ───── home ───── */
-function today(){const n=dayNo(),[a,b]=puz(n),r=DB.d[n],L=[...document.querySelectorAll('[data-daily]')],going=DB.cur&&DB.cur.n===n&&DB.cur.path.length>1;
+function today(){const n=dayNo(),[a,b]=puz(n),r=DB.d[n],L=[...document.querySelectorAll('[data-daily]')],going=DB.cur&&DB.cur.n===n&&(DB.cur.path.length>1||DB.cur.tips?.length>0);
   $('tdate').textContent='Today, '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'});$('tsp').innerHTML=im(a);$('tsn').textContent=nm(a);
   $('tq').className=r?'pic':'q';$('tq').innerHTML=r?im(b):'?';$('tname').textContent=r?nm(b):'Mystery player';
   $('tpar').textContent=r&&!r[3]?r[0]:reach(a).d[b];$('tparl').textContent=r&&!r[3]?(r[0]===1?'pass':'passes')+', '+clockOf(r[1]):'par';
   $('tbtn').textContent=r?'Play again':going?'Continue':'Play today’s puzzle';
   const[s]=streak();$('streak').textContent=s?`Your streak: ${s} ${s===1?'day':'days'}. ${r?'Come back tomorrow to keep it going.':'Play today to keep it going.'}`:'Catch up here. Only the puzzle of the day counts towards your streak.'}
 let day0=dayNo();const tick=()=>{const s=Math.floor((DAY-Date.now()%DAY)/1000),z=n=>String(n).padStart(2,'0');$('tnext').textContent=`Next in ${z(Math.floor(s/3600))}:${z(Math.floor(s/60)%60)}:${z(s%60)}`;if(dayNo()!==day0&&phase==='home'){day0=dayNo();today();arch()}};tick();setInterval(tick,1000);
-function stats(){const L=Object.values(DB.d),w=L.filter(r=>!r[3]),[c,b]=streak(),o=[0,0,0,0];Object.entries(DB.d).forEach(([n,r])=>{if(r[3])return;const[a,z]=puz(+n);o[Math.min(3,Math.max(0,(r[0]-reach(a).d[z])/2))]++});const M=Math.max(1,...o);
+function stats(){const L=Object.values(DB.d),w=L.filter(r=>!r[3]),[c,b]=streak(),o=[0,0,0,0];Object.entries(DB.d).forEach(([n,r])=>{if(r[3])return;const[a,z]=puz(+n);o[Math.min(3,Math.max(0,Math.ceil((r[0]-reach(a).d[z])/2)))]++});const M=Math.max(1,...o);
   $('stn').innerHTML=[[L.length,'played'],[L.length?Math.round(w.length/L.length*100)+'%':'0%','solved'],[c,'streak'],[b,'best streak']].map(([v,t])=>`<div><b>${v}</b>${t}</div>`).join('');
-  $('stb').innerHTML=['At par','2 over','4 over','6 or more'].map((t,i)=>`<li><span>${t}</span><i style="width:${o[i]/M*100}%"></i><b>${o[i]}</b></li>`).join('');$('statd').showModal()}
+  $('stb').innerHTML=['At par','1 or 2 over','3 or 4 over','5 or more'].map((t,i)=>`<li><span>${t}</span><i style="width:${o[i]/M*100}%"></i><b>${o[i]}</b></li>`).join('');$('statd').showModal()}
 // Stadium: pitch drawn in perspective, players stand on it
 let spots=[],W=0,H=0;
 function stadium(){const sv=$('field');W=sv.clientWidth;H=sv.clientHeight;const m=W<=820,hy=Math.max(m?Math.min(290,H*.36):Math.min(330,H*.4),document.querySelector('.hero .tx').offsetHeight+62),Bt=H+40,far=.42,v=(hy-far*Bt)/(1-far),cx=W/2,U=Math.max(W/105*1.2,9),dp=69*far/(1-far);
